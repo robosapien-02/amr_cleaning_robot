@@ -1,57 +1,84 @@
 slam_toolbox:
   ros__parameters:
-    # === General settings ===
-    use_sim_time: false              # false for real robot
-
-    # === Frame settings ===
+    # === Frames / topics ===
     odom_frame: odom
     map_frame: map
     base_frame: base_link
-    scan_topic: /scan                # Change if using a filtered/republished topic
+    scan_topic: /scan
 
-    # === SLAM mode ===
-    mode: mapping                    # "mapping" for SLAM, "localization" for pure localization
+    # === Mode ===
+    mode: mapping
+    use_sim_time: false
 
-    # === Map settings ===
-    resolution: 0.05                 # 5cm grid
-    max_laser_range: 6.0             # Match your Lidar specs (A1 = 8-12m real-world)
-    minimum_time_interval: 0.3       # Ignore scans that come faster than this (sec)
-
-    # === Publishing rates ===
-    map_update_interval: 0.5         # How often to update /map (sec)
-    transform_publish_period: 0.05   # How often to publish TF
-
-    # === Core algorithms ===
-    use_scan_matching: true
-    use_slam2d: true                 # Standard for 2D robots
-
-    # === Data association (pose graph) ===
-    minimum_travel_distance: 0.2     # (m) must move this far to add a new node
-    minimum_travel_heading: 0.17     # (rad) must rotate this much to add a new node
-    loop_closure_enabled: true
-    loop_detection_frequency: 1.0    # (Hz) check for loop closures
-    constraint_builder_max_constraint_distance: 15.0
-
-    # === Optimization (safe, default values) ===
-    solver_plugin: solver_plugins::CeresSolver
-    ceres_linear_solver_type: SPARSE_NORMAL_CHOLESKY
-
-    # === Map saving ===
-    auto_save_map: false             # Set true to auto-save when exiting (optional)
-    map_start_pose: [0.0, 0.0, 0.0]
-
-    # === Misc/advanced ===
-    publish_to_tf: true
-    publish_pose: true
-    debug_logging: false
-    enable_interactive_mode: false
-
-    scan_buffer_size: 10
-    scan_buffer_maximum_scan_distance: 6.0
-    do_loop_closing: true
-    loop_match_min_chain_size: 10
-    loop_match_max_variance_coarse: 3.0
-    loop_match_max_variance_fine: 1.0
-    minimum_angle_interval: 0.1
+    # === Rates / timing ===
+    transform_publish_period: 0.05      # 20 Hz TF
+    map_update_interval: 0.5
     transform_timeout: 1.0
+    tf_buffer_duration: 30.0
+    throttle_scans: 1
+    scan_queue_size: 1
+    minimum_time_interval: 0.25         # was 0.3
 
+    # === Sensor model ===
+    min_laser_range: 0.2                # was 0.0 (fixes your warning)
+    max_laser_range: 12.0               # was 6.0 (A1 supports ~12 m)
+    scan_buffer_size: 20                # was 10
+    scan_buffer_maximum_scan_distance: 12.0  # was 6.0
+    min_pass_through: 2
+
+    # === Node creation thresholds (better for slow robot) ===
+    minimum_travel_distance: 0.05       # was 0.2
+    minimum_travel_heading: 0.05        # was 0.17
+
+    # === Loop closing / correlation ===
+    do_loop_closing: true
+    loop_search_maximum_distance: 3.0
+    loop_search_space_dimension: 8.0
+    loop_search_space_resolution: 0.05
+    loop_search_space_smear_deviation: 0.03
+    link_scan_maximum_distance: 1.5
+    link_match_minimum_response_fine: 0.1
+    loop_match_minimum_chain_size: 10
+    loop_match_maximum_variance_coarse: 3.0
+    loop_match_minimum_response_coarse: 0.35
+    loop_match_minimum_response_fine: 0.45
+    correlation_search_space_dimension: 0.5
+    correlation_search_space_resolution: 0.01
+    correlation_search_space_smear_deviation: 0.1
+
+    # === Scan matcher penalties ===
+    distance_variance_penalty: 0.5
+    angle_variance_penalty: 1.0
+    coarse_angle_resolution: 0.0349
+    coarse_search_angle_offset: 0.349
+    fine_search_angle_offset: 0.00349
+    minimum_angle_penalty: 0.9
+    minimum_distance_penalty: 0.05
+    use_response_expansion: true
+
+    # === Map ===
+    resolution: 0.05
+    map_name: /map
+    map_file_name: ''                   # leave empty unless loading/saving
+    occupancy_threshold: 0.1
+    use_map_saver: true
+    map_start_pose: [0.0, 0.0, 0.0]
+    map_start_at_dock: false
+
+    # === Solver (must match accepted tokens) ===
+    solver_plugin: solver_plugins::CeresSolver
+    ceres_linear_solver: SPARSE_NORMAL_CHOLESKY
+    ceres_preconditioner: JACOBI        # keep to allowed token from your dump
+    ceres_trust_strategy: LM            # allowed token from your dump
+    ceres_dogleg_type: TRADITIONAL_DOGLEG
+
+    # === UX / misc ===
+    enable_interactive_mode: false
+    interactive_mode: false
+    publish_pose: true                  # (implicitly true via slam_toolbox)
+    publish_to_tf: true                 # (implicit, kept behavior)
+    debug_logging: false
+    paused_new_measurements: false
+    paused_processing: false
+    position_covariance_scale: 1.0
+    yaw_covariance_scale: 1.0
